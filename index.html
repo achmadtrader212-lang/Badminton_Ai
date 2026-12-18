@@ -17,8 +17,49 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-    body { background: var(--bg-dark); color: var(--text-main); padding: 12px; }
+    body { background: var(--bg-dark); color: var(--text-main); padding: 12px; min-height: 100vh; }
 
+    /* AUTH SCREEN STYLES */
+    .auth-wrapper {
+      display: flex; align-items: center; justify-content: center; min-height: 90vh; padding: 16px;
+    }
+    .auth-card {
+      background: var(--card-bg); border: 1px solid #334155; border-radius: 16px;
+      padding: 28px; width: 100%; max-width: 420px; box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+    }
+    .auth-logo { text-align: center; margin-bottom: 20px; }
+    .auth-logo h2 { font-size: 22px; margin-top: 6px; }
+    .auth-logo p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #0f172a; padding: 6px; border-radius: 10px; margin-bottom: 20px; }
+    .auth-tab {
+      padding: 9px; text-align: center; border-radius: 7px; font-size: 13px; font-weight: 700;
+      cursor: pointer; color: var(--text-muted); transition: 0.2s; background: transparent; border: none;
+    }
+    .auth-tab.active { background: var(--accent-blue); color: white; }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+    .form-control {
+      width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid #334155;
+      background: #0f172a; color: white; font-size: 14px;
+    }
+    .form-control:focus { outline: none; border-color: var(--accent-blue); }
+
+    .auth-msg {
+      margin-top: 14px; padding: 10px 12px; border-radius: 8px; font-size: 13px; display: none; line-height: 1.4;
+    }
+    .msg-error { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5; }
+    .msg-pending { background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fcd34d; }
+    .msg-success { background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #6ee7b7; }
+
+    /* MAIN APP STYLES */
+    #appScreen { display: none; }
+    .top-user-bar {
+      max-width: 1280px; margin: 0 auto 12px auto; background: var(--card-bg);
+      border: 1px solid #334155; border-radius: 12px; padding: 10px 16px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
     .container { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
     @media (max-width: 940px) { .container { grid-template-columns: 1fr; } }
 
@@ -28,7 +69,6 @@
     .dot { width: 8px; height: 8px; background: #ef4444; border-radius: 50%; animation: pulse 1.2s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
-    /* Mode Selector Bar */
     .mode-bar {
       display: flex; gap: 8px; align-items: center; background: #0f172a;
       padding: 8px 12px; border-radius: 10px; border: 1px solid #334155; margin-bottom: 12px; flex-wrap: wrap;
@@ -36,13 +76,11 @@
     .mode-btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; background: #1e293b; color: var(--text-muted); border: 1px solid #334155; cursor: pointer; }
     .mode-btn.active { background: var(--accent-blue); color: white; border-color: var(--accent-blue); }
 
-    /* Camera & Calibration Canvas Area */
     .video-wrapper { position: relative; width: 100%; aspect-ratio: 16/9; background: #020617; border-radius: 10px; overflow: hidden; border: 2px solid #334155; touch-action: none; }
     video, canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
     #overlayCanvas { cursor: crosshair; z-index: 2; }
     .zone-label { position: absolute; top: 10px; background: rgba(15,23,42,0.8); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; z-index: 3; pointer-events: none; }
 
-    /* Line Judge Alert Banner */
     .judge-banner {
       position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
       background: rgba(15, 23, 42, 0.92); border: 2px solid var(--accent-blue);
@@ -63,7 +101,6 @@
     .btn-outline { background: #334155; color: var(--text-main); }
     .btn-outline:hover { background: #475569; }
 
-    /* Scoreboard Area */
     .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
     .team-box { background: #0f172a; border-radius: 12px; padding: 14px; text-align: center; border: 2px solid #334155; position: relative; }
     .team-box.serving { border-color: var(--accent-green); box-shadow: 0 0 15px rgba(16, 185, 129, 0.2); }
@@ -78,7 +115,6 @@
     .score-actions { display: flex; justify-content: center; gap: 8px; }
     .btn-plus { font-size: 19px; padding: 10px 20px; width: 100%; justify-content: center; }
 
-    /* Analytics Metrics */
     .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
     .stat-item { background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
     .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
@@ -94,135 +130,319 @@
 </head>
 <body>
 
-<div class="container">
-  <!-- KOLOM KIRI: KAMERA, GARIS LAPANGAN BWF & AUTO-SCORE AI -->
-  <div class="card">
-    <div class="header-bar">
-      <div>
-        <h3 style="font-size: 17px;">🏸 BWF Court Vision & Auto-Score AI</h3>
-        <span style="font-size: 12px; color: var(--text-muted);">Garis BWF Lengkap + Deteksi Otomatis Poin IN/OUT</span>
-      </div>
-      <div class="badge-live"><span class="dot"></span> AI REFEREE</div>
+<!-- ==================== HALAMAN LOGIN & SIGN UP ==================== -->
+<div class="auth-wrapper" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div style="font-size: 38px;">🏸</div>
+      <h2>Badminton AI Vision</h2>
+      <p>Masuk untuk mengakses Papan Skor & AI Line Judge</p>
     </div>
 
-    <!-- Pilihan Jenis Permainan & Auto-Score -->
-    <div class="mode-bar">
-      <span style="font-size: 12px; font-weight: bold; color: var(--text-muted);">Jenis Match:</span>
-      <button class="mode-btn active" id="btnModeSingles" onclick="setGameFormat('singles')">👤 SINGLES (Tunggal)</button>
-      <button class="mode-btn" id="btnModeDoubles" onclick="setGameFormat('doubles')">👥 DOUBLES (Ganda)</button>
-      <div style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
-        <button class="mode-btn" id="btnAutoScore" onclick="toggleAutoScore()">🤖 Auto-Skor AI: OFF</button>
-      </div>
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Sign In (Masuk)</button>
+      <button type="button" class="auth-tab" id="tabSignup" onclick="switchAuthTab('signup')">Sign Up (Daftar)</button>
     </div>
 
-    <div class="video-wrapper" id="videoWrapper">
-      <video id="videoFeed" autoplay playsinline muted></video>
-      <canvas id="overlayCanvas"></canvas>
-      <div class="zone-label" style="left: 10px;">AREA TIM A (KIRI)</div>
-      <div class="zone-label" style="right: 10px;">AREA TIM B (KANAN)</div>
-      <div class="judge-banner" id="judgeBanner">🎯 AI Line Judge: Kalibrasi 4 Sudut Luar Lapangan</div>
-    </div>
+    <!-- FORM SIGN IN -->
+    <form id="formLogin" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label>Email atau Username</label>
+        <input type="text" class="form-control" id="loginEmail" placeholder="contoh@email.com" required>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" class="form-control" id="loginPass" placeholder="Masukkan password" required>
+      </div>
+      <button type="submit" class="btn-primary" id="btnSubmitLogin" style="width:100%; justify-content:center; padding:12px; font-size:14px;">
+        🔐 Masuk ke Aplikasi
+      </button>
+    </form>
 
-    <div class="cam-controls">
-      <button class="btn-primary" onclick="startCamera('environment')">📷 Kamera Belakang</button>
-      <button class="btn-outline" onclick="startCamera('user')">🤳 Kamera Depan</button>
-      <button class="btn-warning" id="btnLockCalib" onclick="toggleCalibrationLock()">🔓 Kunci Garis Lapangan</button>
-      <button class="btn-outline" onclick="resetCorners()">📐 Reset Sudut</button>
-      <button class="btn-outline" id="btnToggleAI" onclick="toggleHeatmap()">🔥 Heatmap: ON</button>
-    </div>
+    <!-- FORM SIGN UP -->
+    <form id="formSignup" style="display:none;" onsubmit="handleSignup(event)">
+      <div class="form-group">
+        <label>Nama Lengkap / Klub</label>
+        <input type="text" class="form-control" id="regNama" placeholder="Nama lengkap Anda" required>
+      </div>
+      <div class="form-group">
+        <label>Email atau Username</label>
+        <input type="text" class="form-control" id="regEmail" placeholder="contoh@email.com" required>
+      </div>
+      <div class="form-group">
+        <label>Buat Password</label>
+        <input type="password" class="form-control" id="regPass" placeholder="Minimal 4 karakter" minlength="4" required>
+      </div>
+      <button type="submit" class="btn-success" id="btnSubmitSignup" style="width:100%; justify-content:center; padding:12px; font-size:14px;">
+        📝 Daftar Akun Baru
+      </button>
+    </form>
 
-    <div class="hint-box" id="calibHint">
-      💡 <b>Cara Kalibrasi BWF:</b> Tarik 4 sudut kuning ke <b>4 sudut terluar lapangan (garis ganda)</b>. Garis tunggal (Singles), garis servis pendek, dan garis tengah otomatis tergambar proporsional sesuai regulasi BWF!
-    </div>
+    <div class="auth-msg" id="authMsg"></div>
+  </div>
+</div>
 
-    <!-- Panel Analisa Pergerakan & Deteksi Jatuh -->
-    <div class="stats-grid">
-      <div class="stat-item">
-        <div class="stat-label">Keputusan AI Terakhir</div>
-        <div class="stat-val" id="lastImpactStatus">-</div>
-      </div>
-      <div class="stat-item">
-        <div class="stat-label">Durasi Reli / Rata-rata</div>
-        <div class="stat-val"><span id="rallyTimer">0.0s</span> / <span id="avgRally">0.0s</span></div>
-      </div>
-      <div class="stat-item">
-        <div class="stat-label">Intensitas Gerak Tim A</div>
-        <div class="stat-val" id="statMoveA">0%</div>
-        <div class="bar-bg"><div class="bar-fill-a" id="barMoveA"></div></div>
-      </div>
-      <div class="stat-item">
-        <div class="stat-label">Intensitas Gerak Tim B</div>
-        <div class="stat-val" id="statMoveB">0%</div>
-        <div class="bar-bg"><div class="bar-fill-b" id="barMoveB"></div></div>
-      </div>
+<!-- ==================== HALAMAN UTAMA APLIKASI ==================== -->
+<div id="appScreen">
+  <div class="top-user-bar">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span style="background:rgba(16,185,129,0.2); color:#34d399; padding:4px 10px; border-radius:20px; font-size:12px; font-weight:bold;">✅ APPROVED</span>
+      <span style="font-size:13px;">Selamat datang, <b id="loggedUserName">User</b></span>
     </div>
+    <button class="btn-danger" style="padding:6px 12px; font-size:12px;" onclick="handleLogout()">🚪 Keluar (Logout)</button>
   </div>
 
-  <!-- KOLOM KANAN: PAPAN SKOR & KONTROL PERTANDINGAN -->
-  <div class="card">
-    <div class="header-bar">
-      <div>
-        <h3 style="font-size: 17px;">🏆 Papan Skor BWF (<span id="labelFormat">SINGLES</span>)</h3>
-        <span style="font-size: 12px; color: var(--text-muted);" id="matchTimer">Durasi Match: 00:00</span>
+  <div class="container">
+    <!-- KOLOM KIRI: KAMERA, GARIS LAPANGAN BWF & AUTO-SCORE AI -->
+    <div class="card">
+      <div class="header-bar">
+        <div>
+          <h3 style="font-size: 17px;">🏸 BWF Court Vision & Auto-Score AI</h3>
+          <span style="font-size: 12px; color: var(--text-muted);">Garis BWF Lengkap + Deteksi Otomatis Poin IN/OUT</span>
+        </div>
+        <div class="badge-live"><span class="dot"></span> AI REFEREE</div>
       </div>
-      <button class="btn-outline" id="btnVoice" onclick="toggleVoice()">🔊 Suara Wasit: ON</button>
-    </div>
 
-    <div class="score-grid">
-      <!-- TIM A -->
-      <div class="team-box serving" id="boxA">
-        <div class="serve-tag">🏸 SERVIS</div>
-        <input type="text" class="player-input" id="nameA" value="PEMAIN A">
-        <div class="set-badge">SET: <span id="setA">0</span></div>
-        <div class="score-num" id="scoreA">0</div>
-        <div class="score-actions">
-          <button class="btn-success btn-plus" onclick="addPoint('A')">+1 POIN</button>
-          <button class="btn-outline" onclick="subPoint('A')">-1</button>
+      <div class="mode-bar">
+        <span style="font-size: 12px; font-weight: bold; color: var(--text-muted);">Jenis Match:</span>
+        <button class="mode-btn active" id="btnModeSingles" onclick="setGameFormat('singles')">👤 SINGLES (Tunggal)</button>
+        <button class="mode-btn" id="btnModeDoubles" onclick="setGameFormat('doubles')">👥 DOUBLES (Ganda)</button>
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+          <button class="mode-btn" id="btnAutoScore" onclick="toggleAutoScore()">🤖 Auto-Skor AI: OFF</button>
         </div>
       </div>
 
-      <!-- TIM B -->
-      <div class="team-box" id="boxB">
-        <div class="serve-tag">🏸 SERVIS</div>
-        <input type="text" class="player-input" id="nameB" value="PEMAIN B">
-        <div class="set-badge">SET: <span id="setB">0</span></div>
-        <div class="score-num" id="scoreB">0</div>
-        <div class="score-actions">
-          <button class="btn-success btn-plus" onclick="addPoint('B')">+1 POIN</button>
-          <button class="btn-outline" onclick="subPoint('B')">-1</button>
+      <div class="video-wrapper" id="videoWrapper">
+        <video id="videoFeed" autoplay playsinline muted></video>
+        <canvas id="overlayCanvas"></canvas>
+        <div class="zone-label" style="left: 10px;">AREA TIM A (KIRI)</div>
+        <div class="zone-label" style="right: 10px;">AREA TIM B (KANAN)</div>
+        <div class="judge-banner" id="judgeBanner">🎯 AI Line Judge: Kalibrasi 4 Sudut Luar Lapangan</div>
+      </div>
+
+      <div class="cam-controls">
+        <button class="btn-primary" onclick="startCamera('environment')">📷 Kamera Belakang</button>
+        <button class="btn-outline" onclick="startCamera('user')">🤳 Kamera Depan</button>
+        <button class="btn-warning" id="btnLockCalib" onclick="toggleCalibrationLock()">🔓 Kunci Garis Lapangan</button>
+        <button class="btn-outline" onclick="resetCorners()">📐 Reset Sudut</button>
+        <button class="btn-outline" id="btnToggleAI" onclick="toggleHeatmap()">🔥 Heatmap: ON</button>
+      </div>
+
+      <div class="hint-box" id="calibHint">
+        💡 <b>Cara Kalibrasi BWF:</b> Tarik 4 sudut kuning ke <b>4 sudut terluar lapangan (garis ganda)</b>. Garis tunggal (Singles), garis servis pendek, dan garis tengah otomatis tergambar proporsional sesuai regulasi BWF!
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-label">Keputusan AI Terakhir</div>
+          <div class="stat-val" id="lastImpactStatus">-</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Durasi Reli / Rata-rata</div>
+          <div class="stat-val"><span id="rallyTimer">0.0s</span> / <span id="avgRally">0.0s</span></div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Intensitas Gerak Tim A</div>
+          <div class="stat-val" id="statMoveA">0%</div>
+          <div class="bar-bg"><div class="bar-fill-a" id="barMoveA"></div></div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Intensitas Gerak Tim B</div>
+          <div class="stat-val" id="statMoveB">0%</div>
+          <div class="bar-bg"><div class="bar-fill-b" id="barMoveB"></div></div>
         </div>
       </div>
     </div>
 
-    <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
-      <div style="display: flex; gap: 8px;">
-        <button class="btn-outline" style="flex:1; justify-content:center;" onclick="switchSides()">🔄 Tukar Lapangan</button>
-        <button class="btn-outline" style="flex:1; justify-content:center;" onclick="resetGame()">↺ Reset Skor Set</button>
+    <!-- KOLOM KANAN: PAPAN SKOR & KONTROL PERTANDINGAN -->
+    <div class="card">
+      <div class="header-bar">
+        <div>
+          <h3 style="font-size: 17px;">🏆 Papan Skor BWF (<span id="labelFormat">SINGLES</span>)</h3>
+          <span style="font-size: 12px; color: var(--text-muted);" id="matchTimer">Durasi Match: 00:00</span>
+        </div>
+        <button class="btn-outline" id="btnVoice" onclick="toggleVoice()">🔊 Suara Wasit: ON</button>
       </div>
-      <button class="btn-primary" style="width:100%; justify-content:center; padding: 12px;" onclick="saveMatchToSheets()">
-        💾 Simpan Hasil & Analisa ke Google Sheets
-      </button>
-      <div id="statusToast"></div>
+
+      <div class="score-grid">
+        <div class="team-box serving" id="boxA">
+          <div class="serve-tag">🏸 SERVIS</div>
+          <input type="text" class="player-input" id="nameA" value="PEMAIN A">
+          <div class="set-badge">SET: <span id="setA">0</span></div>
+          <div class="score-num" id="scoreA">0</div>
+          <div class="score-actions">
+            <button class="btn-success btn-plus" onclick="addPoint('A')">+1 POIN</button>
+            <button class="btn-outline" onclick="subPoint('A')">-1</button>
+          </div>
+        </div>
+
+        <div class="team-box" id="boxB">
+          <div class="serve-tag">🏸 SERVIS</div>
+          <input type="text" class="player-input" id="nameB" value="PEMAIN B">
+          <div class="set-badge">SET: <span id="setB">0</span></div>
+          <div class="score-num" id="scoreB">0</div>
+          <div class="score-actions">
+            <button class="btn-success btn-plus" onclick="addPoint('B')">+1 POIN</button>
+            <button class="btn-outline" onclick="subPoint('B')">-1</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; gap: 8px;">
+          <button class="btn-outline" style="flex:1; justify-content:center;" onclick="switchSides()">🔄 Tukar Lapangan</button>
+          <button class="btn-outline" style="flex:1; justify-content:center;" onclick="resetGame()">↺ Reset Skor Set</button>
+        </div>
+        <button class="btn-primary" style="width:100%; justify-content:center; padding: 12px;" onclick="saveMatchToSheets()">
+          💾 Simpan Hasil & Analisa ke Google Sheets
+        </button>
+        <div id="statusToast"></div>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- Canvas tersembunyi untuk pemrosesan frame AI -->
 <canvas id="procCanvas" width="160" height="90" style="display:none;"></canvas>
 
 <script>
   // GANTI DENGAN URL WEB APP APPS SCRIPT ANDA (BERAKHIRAN /exec)
   const APPS_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbywsuyRlJBdvESZBFcmeOY4mXy1LBxbeYsoJHJuof8fkEx_Vnn3XZS5ABGcKtfJ2lR84w/exec";
 
-  // State Skor & Regulasi Permainan
-  let gameFormat = 'singles'; // 'singles' atau 'doubles'
+  let currentUser = null;
+
+  // ==================== LOGIKA AUTH (SIGN IN & SIGN UP) ====================
+  function switchAuthTab(tab) {
+    const msgEl = document.getElementById('authMsg');
+    msgEl.style.display = 'none';
+    if (tab === 'login') {
+      document.getElementById('tabLogin').classList.add('active');
+      document.getElementById('tabSignup').classList.remove('active');
+      document.getElementById('formLogin').style.display = 'block';
+      document.getElementById('formSignup').style.display = 'none';
+    } else {
+      document.getElementById('tabSignup').classList.add('active');
+      document.getElementById('tabLogin').classList.remove('active');
+      document.getElementById('formSignup').style.display = 'block';
+      document.getElementById('formLogin').style.display = 'none';
+    }
+  }
+
+  function showAuthMsg(type, text) {
+    const msgEl = document.getElementById('authMsg');
+    msgEl.className = 'auth-msg ' + (type === 'success' ? 'msg-success' : (type === 'pending' ? 'msg-pending' : 'msg-error'));
+    msgEl.innerText = text;
+    msgEl.style.display = 'block';
+  }
+
+  async function handleSignup(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnSubmitSignup');
+    btn.disabled = true;
+    btn.innerText = '⏳ Mengirim Pendaftaran...';
+
+    const payload = {
+      action: 'signup',
+      nama: document.getElementById('regNama').value,
+      email: document.getElementById('regEmail').value,
+      password: document.getElementById('regPass').value
+    };
+
+    try {
+      const response = await fetch(APPS_SCRIPT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const res = await response.json();
+      if (res.status === 'success') {
+        showAuthMsg('success', '✅ ' + res.message);
+        document.getElementById('formSignup').reset();
+      } else {
+        showAuthMsg('error', '❌ ' + res.message);
+      }
+    } catch (err) {
+      showAuthMsg('error', '❌ Gagal terhubung ke server Apps Script. Pastikan URL API benar dan sudah di-deploy sebagai Anyone.');
+    } finally {
+      btn.disabled = false;
+      btn.innerText = '📝 Daftar Akun Baru';
+    }
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnSubmitLogin');
+    btn.disabled = true;
+    btn.innerText = '⏳ Memverifikasi Akun...';
+
+    const payload = {
+      action: 'login',
+      email: document.getElementById('loginEmail').value,
+      password: document.getElementById('loginPass').value
+    };
+
+    try {
+      const response = await fetch(APPS_SCRIPT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const res = await response.json();
+      if (res.status === 'success') {
+        currentUser = res.user;
+        sessionStorage.setItem('badminton_ai_user', JSON.stringify(currentUser));
+        enterApp(currentUser);
+      } else if (res.status === 'pending') {
+        showAuthMsg('pending', '⏳ ' + res.message);
+      } else {
+        showAuthMsg('error', '❌ ' + res.message);
+      }
+    } catch (err) {
+      showAuthMsg('error', '❌ Gagal memverifikasi login. Pastikan URL Apps Script sudah diperbarui ke versi terbaru.');
+    } finally {
+      btn.disabled = false;
+      btn.innerText = '🔐 Masuk ke Aplikasi';
+    }
+  }
+
+  function enterApp(user) {
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('appScreen').style.display = 'block';
+    document.getElementById('loggedUserName').innerText = `${user.nama} (${user.email})`;
+    overlayCanvas.width = 640;
+    overlayCanvas.height = 360;
+    drawBwfCourtOverlay(overlayCanvas.getContext('2d'), 640, 360);
+  }
+
+  function handleLogout() {
+    if (stream) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = null;
+    }
+    sessionStorage.removeItem('badminton_ai_user');
+    currentUser = null;
+    document.getElementById('appScreen').style.display = 'none';
+    document.getElementById('authScreen').style.display = 'flex';
+    document.getElementById('authMsg').style.display = 'none';
+  }
+
+  // Cek sesi login saat halaman dimuat
+  window.addEventListener('load', () => {
+    const saved = sessionStorage.getItem('badminton_ai_user');
+    if (saved) {
+      try {
+        currentUser = JSON.parse(saved);
+        enterApp(currentUser);
+      } catch (e) {}
+    }
+  });
+
+  // ==================== LOGIKA PAPAN SKOR & BWF AI VISION ====================
+  let gameFormat = 'singles';
   let autoScoreEnabled = false;
   let scoreA = 0, scoreB = 0, setA = 0, setB = 0, server = 'A';
   let voiceEnabled = true, heatmapEnabled = true;
   let matchSeconds = 0, rallyStartTime = Date.now(), rallyHistory = [];
 
-  // AI & Kalibrasi 4 Sudut Terluar Lapangan (Koordinat normalisasi 0.0 - 1.0)
-  // Urutan: 0 = TL (Kiri Atas), 1 = TR (Kanan Atas), 2 = BR (Kanan Bawah), 3 = BL (Kiri Bawah)
   let stream = null, prevFrame = null;
   let heatGrid = new Float32Array(160 * 90);
   let moveScoreA = 0, moveScoreB = 0;
@@ -236,10 +456,10 @@
   let draggingCorner = -1;
   let calibrationLocked = false;
   let lastImpact = null;
-  let lastAutoScoreTime = 0; // Cooldown 4 detik agar tidak double-score dalam 1 reli
+  let lastAutoScoreTime = 0;
 
-  // Timer Pertandingan
   setInterval(() => {
+    if (!currentUser) return;
     matchSeconds++;
     let m = String(Math.floor(matchSeconds / 60)).padStart(2, '0');
     let s = String(matchSeconds % 60).padStart(2, '0');
@@ -247,10 +467,10 @@
   }, 1000);
 
   setInterval(() => {
+    if (!currentUser) return;
     document.getElementById('rallyTimer').innerText = `${((Date.now() - rallyStartTime) / 1000).toFixed(1)}s`;
   }, 100);
 
-  // Pilih Format Permainan (Singles / Doubles)
   function setGameFormat(format) {
     gameFormat = format;
     document.getElementById('btnModeSingles').classList.toggle('active', format === 'singles');
@@ -268,7 +488,6 @@
     if (!stream) drawBwfCourtOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
   }
 
-  // Toggle Auto-Skor Berdasarkan Jatuhnya Kok
   function toggleAutoScore() {
     if (!calibrationLocked && !autoScoreEnabled) {
       alert("Harap kunci garis lapangan terlebih dahulu (klik tombol 'Kunci Garis Lapangan') sebelum mengaktifkan Auto-Skor AI!");
@@ -287,9 +506,6 @@
     }
   }
 
-  // Fungsi Interpolasi Bilinear untuk Memetakan Garis BWF Sesuai Perspektif Kamera
-  // u = 0.0 (Kiri/Baseline A) s/d 1.0 (Kanan/Baseline B), u = 0.5 adalah NET
-  // v = 0.0 (Sisi Atas/Sideline Ganda Atas) s/d 1.0 (Sisi Bawah/Sideline Ganda Bawah)
   function courtToScreen(u, v) {
     const topX = corners[0].x + (corners[1].x - corners[0].x) * u;
     const topY = corners[0].y + (corners[1].y - corners[0].y) * u;
@@ -301,20 +517,16 @@
     };
   }
 
-  // Mendapatkan Poligon Area Sah (IN) Sesuai Regulasi BWF (Singles vs Doubles)
-  // Standar BWF: Panjang total = 13.40m, Lebar Ganda = 6.10m, Lebar Tunggal = 5.18m
-  // Selisih sisi samping tunggal = (6.10 - 5.18)/2 = 0.46m -> 0.46 / 6.10 = 0.0754 (7.54% dari lebar luar)
   function getActiveInPolygon() {
     const marginSingleV = (gameFormat === 'singles') ? 0.0754 : 0.0;
     return [
-      courtToScreen(0.0, marginSingleV),       // Kiri Atas
-      courtToScreen(1.0, marginSingleV),       // Kanan Atas
-      courtToScreen(1.0, 1.0 - marginSingleV), // Kanan Bawah
-      courtToScreen(0.0, 1.0 - marginSingleV)  // Kiri Bawah
+      courtToScreen(0.0, marginSingleV),
+      courtToScreen(1.0, marginSingleV),
+      courtToScreen(1.0, 1.0 - marginSingleV),
+      courtToScreen(0.0, 1.0 - marginSingleV)
     ];
   }
 
-  // Algoritma Point-in-Polygon untuk Mengecek Titik Jatuh di Dalam Area Sah (IN)
   function isPointInActiveCourt(nx, ny) {
     const poly = getActiveInPolygon();
     let inside = false;
@@ -327,7 +539,6 @@
     return inside;
   }
 
-  // Mengecek Apakah Titik Masih Berada di Dekat Lapangan (Bukan Penonton Lewat Jauh di Luar)
   function isPointNearCourt(nx, ny) {
     const outer = [
       courtToScreen(-0.12, -0.15),
@@ -345,7 +556,6 @@
     return inside;
   }
 
-  // Event Listener Dragging 4 Sudut Kalibrasi
   const overlayCanvas = document.getElementById('overlayCanvas');
 
   function getPointerNormPos(e) {
@@ -417,10 +627,6 @@
     if (!stream) drawBwfCourtOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
   }
 
-  // Menggambar Garis Lapangan Badminton Lengkap Sesuai Proporsi Resmi BWF
-  // Panjang = 13.40m -> Garis Servis Pendek = 1.98m dari net (u = 0.5 ± 0.1477)
-  // Garis Servis Belakang Ganda = 0.76m dari baseline (u = 0.0567 dan u = 0.9433)
-  // Lebar = 6.10m -> Garis Samping Tunggal = 0.46m dari luar (v = 0.0754 dan v = 0.9246)
   function drawBwfCourtOverlay(ctx, w, h) {
     ctx.save();
 
@@ -437,7 +643,6 @@
       ctx.setLineDash([]);
     }
 
-    // 1. Arsiran Area Sah IN (Sesuai Singles atau Doubles)
     const activePoly = getActiveInPolygon();
     ctx.beginPath();
     ctx.moveTo(activePoly[0].x * w, activePoly[0].y * h);
@@ -448,35 +653,28 @@
     ctx.fillStyle = calibrationLocked ? 'rgba(16, 185, 129, 0.12)' : 'rgba(59, 130, 246, 0.14)';
     ctx.fill();
 
-    // 2. Garis Batas Luar (Doubles Sideline & Baseline)
     const outerColor = 'rgba(255, 255, 255, 0.85)';
-    drawLine(0, 0, 1, 0, outerColor, 2.5); // Sideline Atas Luar
-    drawLine(0, 1, 1, 1, outerColor, 2.5); // Sideline Bawah Luar
-    drawLine(0, 0, 0, 1, outerColor, 2.5); // Baseline Kiri (Tim A)
-    drawLine(1, 0, 1, 1, outerColor, 2.5); // Baseline Kanan (Tim B)
+    drawLine(0, 0, 1, 0, outerColor, 2.5);
+    drawLine(0, 1, 1, 1, outerColor, 2.5);
+    drawLine(0, 0, 0, 1, outerColor, 2.5);
+    drawLine(1, 0, 1, 1, outerColor, 2.5);
 
-    // 3. Garis Samping Tunggal (Singles Sidelines - v = 0.0754 & v = 0.9246)
     const singleLineColor = (gameFormat === 'singles') ? '#10b981' : 'rgba(255, 255, 255, 0.55)';
     const singleLineWidth = (gameFormat === 'singles') ? 2.5 : 1.5;
     drawLine(0, 0.0754, 1, 0.0754, singleLineColor, singleLineWidth);
     drawLine(0, 0.9246, 1, 0.9246, singleLineColor, singleLineWidth);
 
-    // 4. Garis Servis Belakang Ganda (Doubles Long Service Line - u = 0.0567 & u = 0.9433)
     drawLine(0.0567, 0, 0.0567, 1, 'rgba(255, 255, 255, 0.55)', 1.5);
     drawLine(0.9433, 0, 0.9433, 1, 'rgba(255, 255, 255, 0.55)', 1.5);
 
-    // 5. Garis Servis Pendek (Short Service Line - u = 0.3523 & u = 0.6477)
     drawLine(0.3523, 0, 0.3523, 1, 'rgba(255, 255, 255, 0.75)', 1.8);
     drawLine(0.6477, 0, 0.6477, 1, 'rgba(255, 255, 255, 0.75)', 1.8);
 
-    // 6. Garis Tengah Pembagi Kotak Servis (Center Line - v = 0.5 dari baseline ke garis servis pendek)
     drawLine(0, 0.5, 0.3523, 0.5, 'rgba(255, 255, 255, 0.75)', 1.8);
     drawLine(0.6477, 0.5, 1, 0.5, 'rgba(255, 255, 255, 0.75)', 1.8);
 
-    // 7. Garis NET Tengah Lapangan (u = 0.5)
     drawLine(0.5, 0, 0.5, 1, '#f59e0b', 3, [6, 5]);
 
-    // 8. Gambar 4 Handle Sudut (Jika belum dikunci)
     if (!calibrationLocked) {
       corners.forEach(c => {
         ctx.beginPath();
@@ -489,7 +687,6 @@
       });
     }
 
-    // 9. Gambar Penanda Titik Jatuh Terakhir (IN / OUT)
     if (lastImpact && (Date.now() - lastImpact.time < 4500)) {
       const ix = lastImpact.x * w;
       const iy = lastImpact.y * h;
@@ -509,13 +706,6 @@
     ctx.restore();
   }
 
-  window.addEventListener('load', () => {
-    overlayCanvas.width = 640;
-    overlayCanvas.height = 360;
-    drawBwfCourtOverlay(overlayCanvas.getContext('2d'), 640, 360);
-  });
-
-  // Fungsi Kamera WebRTC
   async function startCamera(facingMode) {
     if (stream) stream.getTracks().forEach(t => t.stop());
     try {
@@ -539,8 +729,8 @@
     };
   }
 
-  // Pemrosesan AI Frame-by-Frame: Heatmap + Deteksi Jatuh & Auto-Skor
   function processVideoAI() {
+    if (!stream) return;
     const video = document.getElementById('videoFeed');
     const procCanvas = document.getElementById('procCanvas');
     const pCtx = procCanvas.getContext('2d', { willReadFrequently: true });
@@ -560,7 +750,6 @@
       let activeLeft = 0, activeRight = 0;
       let maxDiff = 0, impactX = -1, impactY = -1;
 
-      // Cari garis tengah net secara dinamis dari kalibrasi
       const netMidX = (corners[0].x + corners[1].x + corners[2].x + corners[3].x) / 4;
 
       if (prevFrame) {
@@ -578,7 +767,6 @@
               heatGrid[idx] = Math.min(1.0, heatGrid[idx] + 0.12);
               if (nx < netMidX) activeLeft++; else activeRight++;
 
-              // Fokus deteksi titik jatuh hanya di sekitar area lapangan
               if (diff > maxDiff && isPointNearCourt(nx, ny)) {
                 maxDiff = diff;
                 impactX = nx;
@@ -598,15 +786,11 @@
           }
         }
 
-        // Evaluasi Titik Jatuh Kok Berdasarkan Garis BWF (Singles/Doubles)
         if (maxDiff > 215 && impactX !== -1) {
           const isIn = isPointInActiveCourt(impactX, impactY);
-          const fellOnSideA = (impactX < netMidX); // Jatuh di wilayah Kiri (Tim A) atau Kanan (Tim B)
+          const fellOnSideA = (impactX < netMidX);
           const areaLabel = fellOnSideA ? 'Area A' : 'Area B';
 
-          // Logika Pemenang Poin Badminton:
-          // Jika jatuh IN di Area B -> Poin untuk Tim A
-          // Jika jatuh OUT di Area B -> Poin untuk Tim B (karena Tim A yang memukul keluar)
           let pointWinner = '';
           if (fellOnSideA) {
             pointWinner = isIn ? 'B' : 'A';
@@ -632,14 +816,12 @@
             statusEl.innerHTML = `<span style="color:#ef4444;">OUT (${areaLabel}) ➔ +1 ${winnerName}</span>`;
           }
 
-          // Jika Mode Auto-Skor AI Aktif & melewati jeda 4 detik antar reli
           if (autoScoreEnabled && (Date.now() - lastAutoScoreTime > 4000)) {
             lastAutoScoreTime = Date.now();
             addPoint(pointWinner, isIn ? 'Masuk!' : 'Keluar!');
           }
         }
 
-        // Update persentase intensitas gerak
         let pctA = Math.min(100, Math.round((activeLeft / 1100) * 100));
         let pctB = Math.min(100, Math.round((activeRight / 1100) * 100));
         moveScoreA = Math.round((moveScoreA * 0.9) + (pctA * 0.1));
@@ -662,7 +844,6 @@
     document.getElementById('btnToggleAI').innerText = heatmapEnabled ? '🔥 Heatmap: ON' : '🔥 Heatmap: OFF';
   }
 
-  // Logika Skor Badminton BWF
   function addPoint(team, callPrefix = '') {
     let dur = (Date.now() - rallyStartTime) / 1000;
     if (dur > 0.5) rallyHistory.push(dur);
@@ -753,7 +934,7 @@
     window.speechSynthesis.speak(utter);
   }
 
-  function saveMatchToSheets() {
+  async function saveMatchToSheets() {
     const toast = document.getElementById('statusToast');
     toast.style.display = 'block';
     toast.style.background = '#1e3a8a';
@@ -768,6 +949,7 @@
     const pemenang = setA > setB ? nameA : (setB > setA ? nameB : (scoreA > scoreB ? nameA : nameB));
 
     const payload = {
+      action: 'save_match',
       pemainA: `${nameA} (${gameFormat.toUpperCase()})`,
       pemainB: nameB,
       skorAkhir: `${scoreA} - ${scoreB}`,
@@ -776,21 +958,28 @@
       durasiMatch: document.getElementById('matchTimer').innerText.replace('Durasi Match: ', ''),
       rataReli: avgReli,
       intensitasA: moveScoreA,
-      intensitasB: moveScoreB
+      intensitasB: moveScoreB,
+      operator: currentUser ? `${currentUser.nama} (${currentUser.email})` : '-'
     };
 
-    fetch(APPS_SCRIPT_API_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    }).then(() => {
-      toast.style.background = '#065f46';
-      toast.innerText = '✅ Data pertandingan berhasil dikirim ke Google Sheets!';
-    }).catch(err => {
+    try {
+      const response = await fetch(APPS_SCRIPT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const res = await response.json();
+      if (res.status === 'success') {
+        toast.style.background = '#065f46';
+        toast.innerHTML = `✅ Data pertandingan berhasil disimpan! <a href="${res.url}" target="_blank" style="color:#6ee7b7; text-decoration:underline;">Buka Spreadsheet</a>`;
+      } else {
+        toast.style.background = '#7f1d1d';
+        toast.innerText = '❌ Gagal: ' + res.message;
+      }
+    } catch (err) {
       toast.style.background = '#7f1d1d';
       toast.innerText = '❌ Gagal mengirim data: ' + err;
-    });
+    }
   }
 </script>
 </body>
