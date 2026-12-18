@@ -124,8 +124,72 @@
     .bar-fill-a { height: 100%; background: var(--accent-blue); width: 0%; transition: width 0.3s; }
     .bar-fill-b { height: 100%; background: var(--accent-amber); width: 0%; transition: width 0.3s; }
 
-    #statusToast { margin-top: 10px; font-size: 13px; padding: 8px 12px; border-radius: 8px; display: none; }
+    #statusToast { margin-top: 8px; font-size: 13px; padding: 9px 12px; border-radius: 8px; display: none; }
     .hint-box { font-size: 12px; color: #cbd5e1; background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.4); padding: 8px 12px; border-radius: 8px; margin-top: 10px; }
+
+    /* HISTORY MATCH STYLES */
+    .history-section {
+      margin-top: 14px;
+      border-top: 1px solid #334155;
+      padding-top: 12px;
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .history-list {
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+    .history-list::-webkit-scrollbar { width: 5px; }
+    .history-list::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    .history-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 11px;
+      margin-bottom: 5px;
+    }
+    .history-teams {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+    .history-score-pill {
+      background: #1e293b;
+      border: 1px solid #475569;
+      padding: 2px 8px;
+      border-radius: 6px;
+      color: var(--accent-amber);
+      white-space: nowrap;
+    }
+    .history-meta {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: #cbd5e1;
+      border-top: 1px dashed #334155;
+      padding-top: 5px;
+    }
   </style>
 </head>
 <body>
@@ -254,7 +318,7 @@
       </div>
     </div>
 
-    <!-- KOLOM KANAN: PAPAN SKOR & KONTROL PERTANDINGAN -->
+    <!-- KOLOM KANAN: PAPAN SKOR, KONTROL & RIWAYAT PERTANDINGAN -->
     <div class="card">
       <div class="header-bar">
         <div>
@@ -293,10 +357,21 @@
           <button class="btn-outline" style="flex:1; justify-content:center;" onclick="switchSides()">🔄 Tukar Lapangan</button>
           <button class="btn-outline" style="flex:1; justify-content:center;" onclick="resetGame()">↺ Reset Skor Set</button>
         </div>
-        <button class="btn-primary" style="width:100%; justify-content:center; padding: 12px;" onclick="saveMatchToSheets()">
+        <button class="btn-primary" id="btnSaveMatch" style="width:100%; justify-content:center; padding: 12px;" onclick="saveMatchToSheets()">
           💾 Simpan Hasil & Analisa ke Google Sheets
         </button>
         <div id="statusToast"></div>
+      </div>
+
+      <!-- DAFTAR HISTORY PERTANDINGAN USER -->
+      <div class="history-section">
+        <div class="history-header">
+          <span style="font-size: 13px; font-weight: 700;">📋 Riwayat Pertandingan Saya</span>
+          <button class="btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="loadUserHistory()">🔄 Muat Ulang</button>
+        </div>
+        <div class="history-list" id="historyList">
+          <div style="text-align:center; color: var(--text-muted); font-size: 12px; padding: 14px;">Memuat riwayat pertandingan...</div>
+        </div>
       </div>
     </div>
   </div>
@@ -411,6 +486,7 @@
     overlayCanvas.width = 640;
     overlayCanvas.height = 360;
     drawBwfCourtOverlay(overlayCanvas.getContext('2d'), 640, 360);
+    loadUserHistory();
   }
 
   function handleLogout() {
@@ -425,7 +501,6 @@
     document.getElementById('authMsg').style.display = 'none';
   }
 
-  // Cek sesi login saat halaman dimuat
   window.addEventListener('load', () => {
     const saved = sessionStorage.getItem('badminton_ai_user');
     if (saved) {
@@ -435,6 +510,56 @@
       } catch (e) {}
     }
   });
+
+  // ==================== MUAT RIWAYAT PERTANDINGAN USER ====================
+  async function loadUserHistory() {
+    if (!currentUser) return;
+    const listEl = document.getElementById('historyList');
+    listEl.innerHTML = `<div style="text-align:center; color: var(--text-muted); font-size: 12px; padding: 14px;">⏳ Memuat riwayat pertandingan...</div>`;
+
+    try {
+      const response = await fetch(APPS_SCRIPT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'get_history',
+          operator: `${currentUser.nama} (${currentUser.email})`,
+          email: currentUser.email
+        })
+      });
+      const res = await response.json();
+
+      if (res.status === 'success') {
+        const items = res.history || [];
+        if (items.length === 0) {
+          listEl.innerHTML = `<div style="text-align:center; color: var(--text-muted); font-size: 12px; padding: 14px;">Belum ada riwayat pertandingan yang disimpan untuk akun ini.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = items.map(item => `
+          <div class="history-item">
+            <div class="history-top">
+              <span>🕒 ${item.waktu}</span>
+              <span>Durasi: ${item.durasi}</span>
+            </div>
+            <div class="history-teams">
+              <span style="flex:1; text-align:left; overflow:hidden; text-overflow:ellipsis;">${item.pemainA}</span>
+              <span class="history-score-pill">${item.skorAkhir} (Set ${item.setSkor})</span>
+              <span style="flex:1; text-align:right; overflow:hidden; text-overflow:ellipsis;">${item.pemainB}</span>
+            </div>
+            <div class="history-meta">
+              <span style="color:#34d399; font-weight:600;">🏆 Pemenang: ${item.pemenang}</span>
+              <span>Reli: ${item.rataReli} dtk | Gerak: ${item.intensitasA} vs ${item.intensitasB}</span>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        listEl.innerHTML = `<div style="text-align:center; color: #fca5a5; font-size: 12px; padding: 12px;">❌ Gagal memuat riwayat: ${res.message}</div>`;
+      }
+    } catch (err) {
+      listEl.innerHTML = `<div style="text-align:center; color: #fca5a5; font-size: 12px; padding: 12px;">❌ Tidak dapat memuat riwayat pertandingan.</div>`;
+    }
+  }
 
   // ==================== LOGIKA PAPAN SKOR & BWF AI VISION ====================
   let gameFormat = 'singles';
@@ -876,7 +1001,8 @@
       if (winA) setA++; else setB++;
       speakText(`Game! Set dimenangkan oleh ${winnerName}`);
       setTimeout(() => {
-        if (confirm(`Set selesai! Dimenangkan oleh ${winnerName}.\nLanjut ke set berikutnya?`)) {
+        if (confirm(`Set selesai! Dimenangkan oleh ${winnerName}.
+Lanjut ke set berikutnya?`)) {
           scoreA = 0; scoreB = 0;
           updateUI();
         }
@@ -935,10 +1061,12 @@
   }
 
   async function saveMatchToSheets() {
+    const btnSave = document.getElementById('btnSaveMatch');
     const toast = document.getElementById('statusToast');
+    btnSave.disabled = true;
     toast.style.display = 'block';
     toast.style.background = '#1e3a8a';
-    toast.innerText = '⏳ Menyimpan data ke Google Sheets...';
+    toast.innerText = '⏳ Menyimpan hasil pertandingan...';
 
     const avgReli = rallyHistory.length > 0
       ? (rallyHistory.reduce((a,b)=>a+b,0) / rallyHistory.length).toFixed(1)
@@ -971,7 +1099,8 @@
       const res = await response.json();
       if (res.status === 'success') {
         toast.style.background = '#065f46';
-        toast.innerHTML = `✅ Data pertandingan berhasil disimpan! <a href="${res.url}" target="_blank" style="color:#6ee7b7; text-decoration:underline;">Buka Spreadsheet</a>`;
+        toast.innerText = '✅ Data pertandingan berhasil disimpan!';
+        loadUserHistory();
       } else {
         toast.style.background = '#7f1d1d';
         toast.innerText = '❌ Gagal: ' + res.message;
@@ -979,6 +1108,8 @@
     } catch (err) {
       toast.style.background = '#7f1d1d';
       toast.innerText = '❌ Gagal mengirim data: ' + err;
+    } finally {
+      btnSave.disabled = false;
     }
   }
 </script>
