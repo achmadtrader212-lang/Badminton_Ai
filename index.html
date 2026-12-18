@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Badminton Live Score & AI Line Judge</title>
+  <title>Badminton AI Referee & BWF Court Vision</title>
   <style>
     :root {
       --bg-dark: #0f172a;
@@ -19,8 +19,8 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { background: var(--bg-dark); color: var(--text-main); padding: 12px; }
 
-    .container { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
-    @media (max-width: 920px) { .container { grid-template-columns: 1fr; } }
+    .container { max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+    @media (max-width: 940px) { .container { grid-template-columns: 1fr; } }
 
     .card { background: var(--card-bg); border-radius: 14px; padding: 16px; border: 1px solid #334155; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
     .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
@@ -28,16 +28,24 @@
     .dot { width: 8px; height: 8px; background: #ef4444; border-radius: 50%; animation: pulse 1.2s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
+    /* Mode Selector Bar */
+    .mode-bar {
+      display: flex; gap: 8px; align-items: center; background: #0f172a;
+      padding: 8px 12px; border-radius: 10px; border: 1px solid #334155; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .mode-btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; background: #1e293b; color: var(--text-muted); border: 1px solid #334155; cursor: pointer; }
+    .mode-btn.active { background: var(--accent-blue); color: white; border-color: var(--accent-blue); }
+
     /* Camera & Calibration Canvas Area */
     .video-wrapper { position: relative; width: 100%; aspect-ratio: 16/9; background: #020617; border-radius: 10px; overflow: hidden; border: 2px solid #334155; touch-action: none; }
     video, canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
     #overlayCanvas { cursor: crosshair; z-index: 2; }
-    .zone-label { position: absolute; top: 10px; background: rgba(15,23,42,0.75); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; z-index: 3; pointer-events: none; }
+    .zone-label { position: absolute; top: 10px; background: rgba(15,23,42,0.8); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; z-index: 3; pointer-events: none; }
 
     /* Line Judge Alert Banner */
     .judge-banner {
       position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.9); border: 2px solid var(--accent-blue);
+      background: rgba(15, 23, 42, 0.92); border: 2px solid var(--accent-blue);
       padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 800;
       z-index: 4; pointer-events: none; white-space: nowrap; transition: 0.2s;
     }
@@ -51,6 +59,7 @@
     .btn-success { background: var(--accent-green); color: white; }
     .btn-success:hover { background: #059669; }
     .btn-warning { background: var(--accent-amber); color: #0f172a; }
+    .btn-danger { background: var(--accent-red); color: white; }
     .btn-outline { background: #334155; color: var(--text-main); }
     .btn-outline:hover { background: #475569; }
 
@@ -61,7 +70,7 @@
     .serve-tag { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--accent-green); color: #022c22; font-size: 11px; font-weight: 800; padding: 2px 10px; border-radius: 12px; display: none; }
     .team-box.serving .serve-tag { display: block; }
 
-    .player-input { width: 100%; background: transparent; border: none; border-bottom: 1px solid #475569; color: white; text-align: center; font-size: 16px; font-weight: bold; padding: 4px; margin-bottom: 8px; }
+    .player-input { width: 100%; background: transparent; border: none; border-bottom: 1px solid #475569; color: white; text-align: center; font-size: 15px; font-weight: bold; padding: 4px; margin-bottom: 8px; }
     .player-input:focus { outline: none; border-bottom-color: var(--accent-blue); }
     .score-num { font-size: 64px; font-weight: 800; line-height: 1.1; margin: 8px 0; font-variant-numeric: tabular-nums; }
     .set-badge { display: inline-block; background: #1e293b; padding: 3px 12px; border-radius: 12px; font-size: 13px; color: var(--accent-amber); font-weight: bold; margin-bottom: 10px; }
@@ -73,7 +82,7 @@
     .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
     .stat-item { background: #0f172a; padding: 10px; border-radius: 10px; border: 1px solid #334155; }
     .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
-    .stat-val { font-size: 17px; font-weight: 700; margin-top: 4px; color: var(--text-main); }
+    .stat-val { font-size: 16px; font-weight: 700; margin-top: 4px; color: var(--text-main); }
 
     .bar-bg { width: 100%; height: 8px; background: #334155; border-radius: 4px; margin-top: 6px; overflow: hidden; }
     .bar-fill-a { height: 100%; background: var(--accent-blue); width: 0%; transition: width 0.3s; }
@@ -86,14 +95,24 @@
 <body>
 
 <div class="container">
-  <!-- KOLOM KIRI: KAMERA, KALIBRASI 4 SUDUT & LINE JUDGE -->
+  <!-- KOLOM KIRI: KAMERA, GARIS LAPANGAN BWF & AUTO-SCORE AI -->
   <div class="card">
     <div class="header-bar">
       <div>
-        <h3 style="font-size: 17px;">🏸 Live AI Court & Line Judge</h3>
-        <span style="font-size: 12px; color: var(--text-muted);">Geser 4 titik sudut agar pas dengan garis lapangan</span>
+        <h3 style="font-size: 17px;">🏸 BWF Court Vision & Auto-Score AI</h3>
+        <span style="font-size: 12px; color: var(--text-muted);">Garis BWF Lengkap + Deteksi Otomatis Poin IN/OUT</span>
       </div>
-      <div class="badge-live"><span class="dot"></span> AI VISION</div>
+      <div class="badge-live"><span class="dot"></span> AI REFEREE</div>
+    </div>
+
+    <!-- Pilihan Jenis Permainan & Auto-Score -->
+    <div class="mode-bar">
+      <span style="font-size: 12px; font-weight: bold; color: var(--text-muted);">Jenis Match:</span>
+      <button class="mode-btn active" id="btnModeSingles" onclick="setGameFormat('singles')">👤 SINGLES (Tunggal)</button>
+      <button class="mode-btn" id="btnModeDoubles" onclick="setGameFormat('doubles')">👥 DOUBLES (Ganda)</button>
+      <div style="margin-left: auto; display: flex; align-items: center; gap: 6px;">
+        <button class="mode-btn" id="btnAutoScore" onclick="toggleAutoScore()">🤖 Auto-Skor AI: OFF</button>
+      </div>
     </div>
 
     <div class="video-wrapper" id="videoWrapper">
@@ -101,7 +120,7 @@
       <canvas id="overlayCanvas"></canvas>
       <div class="zone-label" style="left: 10px;">AREA TIM A (KIRI)</div>
       <div class="zone-label" style="right: 10px;">AREA TIM B (KANAN)</div>
-      <div class="judge-banner" id="judgeBanner">🎯 AI Line Judge: Menunggu Gerakan</div>
+      <div class="judge-banner" id="judgeBanner">🎯 AI Line Judge: Kalibrasi 4 Sudut Luar Lapangan</div>
     </div>
 
     <div class="cam-controls">
@@ -113,13 +132,13 @@
     </div>
 
     <div class="hint-box" id="calibHint">
-      💡 <b>Cara Kalibrasi:</b> Tarik/geser 4 lingkaran sudut (Kiri-Atas, Kanan-Atas, Kanan-Bawah, Kiri-Bawah) pada layar video hingga sejajar dengan garis batas luar lapangan, lalu klik <b>Kunci Garis Lapangan</b>.
+      💡 <b>Cara Kalibrasi BWF:</b> Tarik 4 sudut kuning ke <b>4 sudut terluar lapangan (garis ganda)</b>. Garis tunggal (Singles), garis servis pendek, dan garis tengah otomatis tergambar proporsional sesuai regulasi BWF!
     </div>
 
     <!-- Panel Analisa Pergerakan & Deteksi Jatuh -->
     <div class="stats-grid">
       <div class="stat-item">
-        <div class="stat-label">Status Titik Jatuh Terakhir</div>
+        <div class="stat-label">Keputusan AI Terakhir</div>
         <div class="stat-val" id="lastImpactStatus">-</div>
       </div>
       <div class="stat-item">
@@ -143,7 +162,7 @@
   <div class="card">
     <div class="header-bar">
       <div>
-        <h3 style="font-size: 17px;">🏆 Papan Skor BWF</h3>
+        <h3 style="font-size: 17px;">🏆 Papan Skor BWF (<span id="labelFormat">SINGLES</span>)</h3>
         <span style="font-size: 12px; color: var(--text-muted);" id="matchTimer">Durasi Match: 00:00</span>
       </div>
       <button class="btn-outline" id="btnVoice" onclick="toggleVoice()">🔊 Suara Wasit: ON</button>
@@ -195,27 +214,29 @@
   // GANTI DENGAN URL WEB APP APPS SCRIPT ANDA (BERAKHIRAN /exec)
   const APPS_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbywsuyRlJBdvESZBFcmeOY4mXy1LBxbeYsoJHJuof8fkEx_Vnn3XZS5ABGcKtfJ2lR84w/exec";
 
-  // State Skor & Pertandingan
+  // State Skor & Regulasi Permainan
+  let gameFormat = 'singles'; // 'singles' atau 'doubles'
+  let autoScoreEnabled = false;
   let scoreA = 0, scoreB = 0, setA = 0, setB = 0, server = 'A';
   let voiceEnabled = true, heatmapEnabled = true;
   let matchSeconds = 0, rallyStartTime = Date.now(), rallyHistory = [];
 
-  // AI & Kalibrasi 4 Sudut Lapangan (Koordinat normalisasi 0.0 - 1.0)
+  // AI & Kalibrasi 4 Sudut Terluar Lapangan (Koordinat normalisasi 0.0 - 1.0)
+  // Urutan: 0 = TL (Kiri Atas), 1 = TR (Kanan Atas), 2 = BR (Kanan Bawah), 3 = BL (Kiri Bawah)
   let stream = null, prevFrame = null;
   let heatGrid = new Float32Array(160 * 90);
   let moveScoreA = 0, moveScoreB = 0;
 
-  // 4 Sudut Poligon Lapangan: TL (Kiri Atas), TR (Kanan Atas), BR (Kanan Bawah), BL (Kiri Bawah)
   let corners = [
-    { x: 0.18, y: 0.22, label: 'TL' },
-    { x: 0.82, y: 0.22, label: 'TR' },
-    { x: 0.92, y: 0.85, label: 'BR' },
-    { x: 0.08, y: 0.85, label: 'BL' }
+    { x: 0.16, y: 0.22 },
+    { x: 0.84, y: 0.22 },
+    { x: 0.94, y: 0.86 },
+    { x: 0.06, y: 0.86 }
   ];
   let draggingCorner = -1;
   let calibrationLocked = false;
-  let lastImpact = null; // { x, y, isIn, time, side }
-  let lastImpactSpokenTime = 0;
+  let lastImpact = null;
+  let lastAutoScoreTime = 0; // Cooldown 4 detik agar tidak double-score dalam 1 reli
 
   // Timer Pertandingan
   setInterval(() => {
@@ -229,7 +250,102 @@
     document.getElementById('rallyTimer').innerText = `${((Date.now() - rallyStartTime) / 1000).toFixed(1)}s`;
   }, 100);
 
-  // Event Listener Dragging 4 Sudut Kalibrasi (Mouse & Touch HP)
+  // Pilih Format Permainan (Singles / Doubles)
+  function setGameFormat(format) {
+    gameFormat = format;
+    document.getElementById('btnModeSingles').classList.toggle('active', format === 'singles');
+    document.getElementById('btnModeDoubles').classList.toggle('active', format === 'doubles');
+    document.getElementById('labelFormat').innerText = format.toUpperCase();
+
+    if (format === 'doubles') {
+      if (document.getElementById('nameA').value === 'PEMAIN A') document.getElementById('nameA').value = 'PASANGAN A';
+      if (document.getElementById('nameB').value === 'PEMAIN B') document.getElementById('nameB').value = 'PASANGAN B';
+    } else {
+      if (document.getElementById('nameA').value === 'PASANGAN A') document.getElementById('nameA').value = 'PEMAIN A';
+      if (document.getElementById('nameB').value === 'PASANGAN B') document.getElementById('nameB').value = 'PEMAIN B';
+    }
+
+    if (!stream) drawBwfCourtOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
+  }
+
+  // Toggle Auto-Skor Berdasarkan Jatuhnya Kok
+  function toggleAutoScore() {
+    if (!calibrationLocked && !autoScoreEnabled) {
+      alert("Harap kunci garis lapangan terlebih dahulu (klik tombol 'Kunci Garis Lapangan') sebelum mengaktifkan Auto-Skor AI!");
+      return;
+    }
+    autoScoreEnabled = !autoScoreEnabled;
+    const btn = document.getElementById('btnAutoScore');
+    if (autoScoreEnabled) {
+      btn.classList.add('active');
+      btn.style.background = '#10b981';
+      btn.innerText = '🤖 Auto-Skor AI: ON';
+    } else {
+      btn.classList.remove('active');
+      btn.style.background = '#1e293b';
+      btn.innerText = '🤖 Auto-Skor AI: OFF';
+    }
+  }
+
+  // Fungsi Interpolasi Bilinear untuk Memetakan Garis BWF Sesuai Perspektif Kamera
+  // u = 0.0 (Kiri/Baseline A) s/d 1.0 (Kanan/Baseline B), u = 0.5 adalah NET
+  // v = 0.0 (Sisi Atas/Sideline Ganda Atas) s/d 1.0 (Sisi Bawah/Sideline Ganda Bawah)
+  function courtToScreen(u, v) {
+    const topX = corners[0].x + (corners[1].x - corners[0].x) * u;
+    const topY = corners[0].y + (corners[1].y - corners[0].y) * u;
+    const botX = corners[3].x + (corners[2].x - corners[3].x) * u;
+    const botY = corners[3].y + (corners[2].y - corners[3].y) * u;
+    return {
+      x: topX + (botX - topX) * v,
+      y: topY + (botY - topY) * v
+    };
+  }
+
+  // Mendapatkan Poligon Area Sah (IN) Sesuai Regulasi BWF (Singles vs Doubles)
+  // Standar BWF: Panjang total = 13.40m, Lebar Ganda = 6.10m, Lebar Tunggal = 5.18m
+  // Selisih sisi samping tunggal = (6.10 - 5.18)/2 = 0.46m -> 0.46 / 6.10 = 0.0754 (7.54% dari lebar luar)
+  function getActiveInPolygon() {
+    const marginSingleV = (gameFormat === 'singles') ? 0.0754 : 0.0;
+    return [
+      courtToScreen(0.0, marginSingleV),       // Kiri Atas
+      courtToScreen(1.0, marginSingleV),       // Kanan Atas
+      courtToScreen(1.0, 1.0 - marginSingleV), // Kanan Bawah
+      courtToScreen(0.0, 1.0 - marginSingleV)  // Kiri Bawah
+    ];
+  }
+
+  // Algoritma Point-in-Polygon untuk Mengecek Titik Jatuh di Dalam Area Sah (IN)
+  function isPointInActiveCourt(nx, ny) {
+    const poly = getActiveInPolygon();
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      let xi = poly[i].x, yi = poly[i].y;
+      let xj = poly[j].x, yj = poly[j].y;
+      let intersect = ((yi > ny) !== (yj > ny)) && (nx < (xj - xi) * (ny - yi) / (yj - yi + 0.00001) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  // Mengecek Apakah Titik Masih Berada di Dekat Lapangan (Bukan Penonton Lewat Jauh di Luar)
+  function isPointNearCourt(nx, ny) {
+    const outer = [
+      courtToScreen(-0.12, -0.15),
+      courtToScreen(1.12, -0.15),
+      courtToScreen(1.12, 1.15),
+      courtToScreen(-0.12, 1.15)
+    ];
+    let inside = false;
+    for (let i = 0, j = outer.length - 1; i < outer.length; j = i++) {
+      let xi = outer[i].x, yi = outer[i].y;
+      let xj = outer[j].x, yj = outer[j].y;
+      let intersect = ((yi > ny) !== (yj > ny)) && (nx < (xj - xi) * (ny - yi) / (yj - yi + 0.00001) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  // Event Listener Dragging 4 Sudut Kalibrasi
   const overlayCanvas = document.getElementById('overlayCanvas');
 
   function getPointerNormPos(e) {
@@ -259,7 +375,7 @@
     const pos = getPointerNormPos(e);
     corners[draggingCorner].x = pos.x;
     corners[draggingCorner].y = pos.y;
-    if (!stream) drawCalibrationOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
+    if (!stream) drawBwfCourtOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
   }
 
   function onPointerUp() { draggingCorner = -1; }
@@ -279,71 +395,88 @@
       btn.innerText = '🔒 Garis Terkunci (Edit)';
       btn.className = 'btn-success';
       overlayCanvas.style.cursor = 'default';
-      hint.innerHTML = '✅ <b>Garis Lapangan Terkunci!</b> Sistem kini memantau titik jatuh gerakan di dalam (IN) atau luar (OUT) garis hijau.';
+      hint.innerHTML = `✅ <b>Garis Lapangan (${gameFormat.toUpperCase()}) Terkunci!</b> Area hijau adalah batas sah IN. Aktifkan <b>Auto-Skor AI</b> di atas jika ingin skor bertambah otomatis.`;
     } else {
       btn.innerText = '🔓 Kunci Garis Lapangan';
       btn.className = 'btn-warning';
       overlayCanvas.style.cursor = 'crosshair';
-      hint.innerHTML = '💡 <b>Mode Edit Sudut:</b> Geser 4 titik sudut agar pas dengan garis batas lapangan.';
+      if (autoScoreEnabled) toggleAutoScore();
+      hint.innerHTML = '💡 <b>Mode Edit Sudut:</b> Tarik 4 titik sudut ke sudut terluar lapangan.';
     }
-    if (!stream) drawCalibrationOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
+    if (!stream) drawBwfCourtOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
   }
 
   function resetCorners() {
     corners = [
-      { x: 0.18, y: 0.22, label: 'TL' },
-      { x: 0.82, y: 0.22, label: 'TR' },
-      { x: 0.92, y: 0.85, label: 'BR' },
-      { x: 0.08, y: 0.85, label: 'BL' }
+      { x: 0.16, y: 0.22 },
+      { x: 0.84, y: 0.22 },
+      { x: 0.94, y: 0.86 },
+      { x: 0.06, y: 0.86 }
     ];
     heatGrid.fill(0);
-    if (!stream) drawCalibrationOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
+    if (!stream) drawBwfCourtOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
   }
 
-  // Algoritma Point-in-Polygon (Ray-Casting) untuk Cek IN atau OUT
-  function isPointInCourt(nx, ny) {
-    let inside = false;
-    for (let i = 0, j = corners.length - 1; i < corners.length; j = i++) {
-      let xi = corners[i].x, yi = corners[i].y;
-      let xj = corners[j].x, yj = corners[j].y;
-      let intersect = ((yi > ny) !== (yj > ny)) && (nx < (xj - xi) * (ny - yi) / (yj - yi + 0.00001) + xi);
-      if (intersect) inside = !inside;
-    }
-    return inside;
-  }
-
-  // Gambar Garis Lapangan 4 Sudut, Garis Net Tengah, dan Titik Jatuh
-  function drawCalibrationOverlay(ctx, w, h) {
+  // Menggambar Garis Lapangan Badminton Lengkap Sesuai Proporsi Resmi BWF
+  // Panjang = 13.40m -> Garis Servis Pendek = 1.98m dari net (u = 0.5 ± 0.1477)
+  // Garis Servis Belakang Ganda = 0.76m dari baseline (u = 0.0567 dan u = 0.9433)
+  // Lebar = 6.10m -> Garis Samping Tunggal = 0.46m dari luar (v = 0.0754 dan v = 0.9246)
+  function drawBwfCourtOverlay(ctx, w, h) {
     ctx.save();
-    // 1. Gambar Poligon Batas Lapangan
+
+    function drawLine(u1, v1, u2, v2, color, width, dash = []) {
+      const p1 = courtToScreen(u1, v1);
+      const p2 = courtToScreen(u2, v2);
+      ctx.beginPath();
+      ctx.setLineDash(dash);
+      ctx.moveTo(p1.x * w, p1.y * h);
+      ctx.lineTo(p2.x * w, p2.y * h);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // 1. Arsiran Area Sah IN (Sesuai Singles atau Doubles)
+    const activePoly = getActiveInPolygon();
     ctx.beginPath();
-    ctx.moveTo(corners[0].x * w, corners[0].y * h);
-    for (let i = 1; i < corners.length; i++) {
-      ctx.lineTo(corners[i].x * w, corners[i].y * h);
+    ctx.moveTo(activePoly[0].x * w, activePoly[0].y * h);
+    for (let i = 1; i < activePoly.length; i++) {
+      ctx.lineTo(activePoly[i].x * w, activePoly[i].y * h);
     }
     ctx.closePath();
-    ctx.strokeStyle = calibrationLocked ? '#10b981' : '#f59e0b';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.fillStyle = calibrationLocked ? 'rgba(16, 185, 129, 0.08)' : 'rgba(245, 158, 11, 0.12)';
+    ctx.fillStyle = calibrationLocked ? 'rgba(16, 185, 129, 0.12)' : 'rgba(59, 130, 246, 0.14)';
     ctx.fill();
 
-    // 2. Gambar Garis Net Tengah (Perspektif dari titik tengah atas & bawah)
-    const midTopX = ((corners[0].x + corners[1].x) / 2) * w;
-    const midTopY = ((corners[0].y + corners[1].y) / 2) * h;
-    const midBotX = ((corners[3].x + corners[2].x) / 2) * w;
-    const midBotY = ((corners[3].y + corners[2].y) / 2) * h;
+    // 2. Garis Batas Luar (Doubles Sideline & Baseline)
+    const outerColor = 'rgba(255, 255, 255, 0.85)';
+    drawLine(0, 0, 1, 0, outerColor, 2.5); // Sideline Atas Luar
+    drawLine(0, 1, 1, 1, outerColor, 2.5); // Sideline Bawah Luar
+    drawLine(0, 0, 0, 1, outerColor, 2.5); // Baseline Kiri (Tim A)
+    drawLine(1, 0, 1, 1, outerColor, 2.5); // Baseline Kanan (Tim B)
 
-    ctx.beginPath();
-    ctx.setLineDash([6, 6]);
-    ctx.moveTo(midTopX, midTopY);
-    ctx.lineTo(midBotX, midBotY);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.setLineDash([]);
+    // 3. Garis Samping Tunggal (Singles Sidelines - v = 0.0754 & v = 0.9246)
+    const singleLineColor = (gameFormat === 'singles') ? '#10b981' : 'rgba(255, 255, 255, 0.55)';
+    const singleLineWidth = (gameFormat === 'singles') ? 2.5 : 1.5;
+    drawLine(0, 0.0754, 1, 0.0754, singleLineColor, singleLineWidth);
+    drawLine(0, 0.9246, 1, 0.9246, singleLineColor, singleLineWidth);
 
-    // 3. Gambar 4 Handle Sudut (Jika belum dikunci)
+    // 4. Garis Servis Belakang Ganda (Doubles Long Service Line - u = 0.0567 & u = 0.9433)
+    drawLine(0.0567, 0, 0.0567, 1, 'rgba(255, 255, 255, 0.55)', 1.5);
+    drawLine(0.9433, 0, 0.9433, 1, 'rgba(255, 255, 255, 0.55)', 1.5);
+
+    // 5. Garis Servis Pendek (Short Service Line - u = 0.3523 & u = 0.6477)
+    drawLine(0.3523, 0, 0.3523, 1, 'rgba(255, 255, 255, 0.75)', 1.8);
+    drawLine(0.6477, 0, 0.6477, 1, 'rgba(255, 255, 255, 0.75)', 1.8);
+
+    // 6. Garis Tengah Pembagi Kotak Servis (Center Line - v = 0.5 dari baseline ke garis servis pendek)
+    drawLine(0, 0.5, 0.3523, 0.5, 'rgba(255, 255, 255, 0.75)', 1.8);
+    drawLine(0.6477, 0.5, 1, 0.5, 'rgba(255, 255, 255, 0.75)', 1.8);
+
+    // 7. Garis NET Tengah Lapangan (u = 0.5)
+    drawLine(0.5, 0, 0.5, 1, '#f59e0b', 3, [6, 5]);
+
+    // 8. Gambar 4 Handle Sudut (Jika belum dikunci)
     if (!calibrationLocked) {
       corners.forEach(c => {
         ctx.beginPath();
@@ -356,13 +489,13 @@
       });
     }
 
-    // 4. Gambar Penanda Titik Jatuh Terakhir (IN / OUT)
+    // 9. Gambar Penanda Titik Jatuh Terakhir (IN / OUT)
     if (lastImpact && (Date.now() - lastImpact.time < 4500)) {
       const ix = lastImpact.x * w;
       const iy = lastImpact.y * h;
       ctx.beginPath();
       ctx.arc(ix, iy, 14, 0, Math.PI * 2);
-      ctx.fillStyle = lastImpact.isIn ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)';
+      ctx.fillStyle = lastImpact.isIn ? 'rgba(16, 185, 129, 0.9)' : 'rgba(239, 68, 68, 0.9)';
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = '#ffffff';
@@ -370,16 +503,16 @@
 
       ctx.font = 'bold 13px sans-serif';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(lastImpact.isIn ? 'IN' : 'OUT', ix + 18, iy + 5);
+      ctx.fillText(lastImpact.label, ix + 18, iy + 5);
     }
+
     ctx.restore();
   }
 
-  // Inisialisasi Canvas Awal Sebelum Kamera Nyala
   window.addEventListener('load', () => {
     overlayCanvas.width = 640;
     overlayCanvas.height = 360;
-    drawCalibrationOverlay(overlayCanvas.getContext('2d'), 640, 360);
+    drawBwfCourtOverlay(overlayCanvas.getContext('2d'), 640, 360);
   });
 
   // Fungsi Kamera WebRTC
@@ -406,7 +539,7 @@
     };
   }
 
-  // Pemrosesan AI Frame-by-Frame: Heatmap + Deteksi Gerak Jatuh (IN/OUT)
+  // Pemrosesan AI Frame-by-Frame: Heatmap + Deteksi Jatuh & Auto-Skor
   function processVideoAI() {
     const video = document.getElementById('videoFeed');
     const procCanvas = document.getElementById('procCanvas');
@@ -427,6 +560,9 @@
       let activeLeft = 0, activeRight = 0;
       let maxDiff = 0, impactX = -1, impactY = -1;
 
+      // Cari garis tengah net secara dinamis dari kalibrasi
+      const netMidX = (corners[0].x + corners[1].x + corners[2].x + corners[3].x) / 4;
+
       if (prevFrame) {
         for (let y = 0; y < 90; y++) {
           for (let x = 0; x < 160; x++) {
@@ -440,10 +576,10 @@
 
             if (diff > 85) {
               heatGrid[idx] = Math.min(1.0, heatGrid[idx] + 0.12);
-              if (nx < 0.5) activeLeft++; else activeRight++;
+              if (nx < netMidX) activeLeft++; else activeRight++;
 
-              // Cari titik puncak gerakan tajam di area dekat garis/lantai (bagian bawah gerakan)
-              if (diff > maxDiff && ny > 0.15) {
+              // Fokus deteksi titik jatuh hanya di sekitar area lapangan
+              if (diff > maxDiff && isPointNearCourt(nx, ny)) {
                 maxDiff = diff;
                 impactX = nx;
                 impactY = ny;
@@ -453,7 +589,7 @@
             }
 
             if (heatmapEnabled && heatGrid[idx] > 0.25) {
-              let alpha = heatGrid[idx] * 0.5;
+              let alpha = heatGrid[idx] * 0.48;
               oCtx.fillStyle = heatGrid[idx] > 0.7
                 ? `rgba(239, 68, 68, ${alpha})`
                 : `rgba(245, 158, 11, ${alpha})`;
@@ -462,23 +598,44 @@
           }
         }
 
-        // Jika terdeteksi gerakan jatuh/benturan cepat di sekitar lapangan
-        if (maxDiff > 210 && impactX !== -1) {
-          const isIn = isPointInCourt(impactX, impactY);
-          const side = impactX < 0.5 ? 'Area Tim A' : 'Area Tim B';
-          lastImpact = { x: impactX, y: impactY, isIn: isIn, time: Date.now(), side: side };
+        // Evaluasi Titik Jatuh Kok Berdasarkan Garis BWF (Singles/Doubles)
+        if (maxDiff > 215 && impactX !== -1) {
+          const isIn = isPointInActiveCourt(impactX, impactY);
+          const fellOnSideA = (impactX < netMidX); // Jatuh di wilayah Kiri (Tim A) atau Kanan (Tim B)
+          const areaLabel = fellOnSideA ? 'Area A' : 'Area B';
+
+          // Logika Pemenang Poin Badminton:
+          // Jika jatuh IN di Area B -> Poin untuk Tim A
+          // Jika jatuh OUT di Area B -> Poin untuk Tim B (karena Tim A yang memukul keluar)
+          let pointWinner = '';
+          if (fellOnSideA) {
+            pointWinner = isIn ? 'B' : 'A';
+          } else {
+            pointWinner = isIn ? 'A' : 'B';
+          }
+
+          const winnerName = pointWinner === 'A' ? document.getElementById('nameA').value : document.getElementById('nameB').value;
+          const callText = isIn ? `IN (${areaLabel})` : `OUT (${areaLabel})`;
+
+          lastImpact = { x: impactX, y: impactY, isIn: isIn, time: Date.now(), label: callText };
 
           const banner = document.getElementById('judgeBanner');
           const statusEl = document.getElementById('lastImpactStatus');
 
           if (isIn) {
             banner.className = 'judge-banner judge-in';
-            banner.innerText = `✅ BOLA MASUK (IN) - ${side}`;
-            statusEl.innerHTML = `<span style="color:#10b981;">IN (${side})</span>`;
+            banner.innerText = `✅ MASUK (IN) di ${areaLabel} ➔ +1 ${winnerName}`;
+            statusEl.innerHTML = `<span style="color:#10b981;">IN (${areaLabel}) ➔ +1 ${winnerName}</span>`;
           } else {
             banner.className = 'judge-banner judge-out';
-            banner.innerText = `❌ BOLA KELUAR (OUT) - ${side}`;
-            statusEl.innerHTML = `<span style="color:#ef4444;">OUT (${side})</span>`;
+            banner.innerText = `❌ KELUAR (OUT) di ${areaLabel} ➔ +1 ${winnerName}`;
+            statusEl.innerHTML = `<span style="color:#ef4444;">OUT (${areaLabel}) ➔ +1 ${winnerName}</span>`;
+          }
+
+          // Jika Mode Auto-Skor AI Aktif & melewati jeda 4 detik antar reli
+          if (autoScoreEnabled && (Date.now() - lastAutoScoreTime > 4000)) {
+            lastAutoScoreTime = Date.now();
+            addPoint(pointWinner, isIn ? 'Masuk!' : 'Keluar!');
           }
         }
 
@@ -494,8 +651,7 @@
         document.getElementById('barMoveB').style.width = moveScoreB + '%';
       }
 
-      // Gambar garis kalibrasi 4 sudut & indikator IN/OUT di atas video
-      drawCalibrationOverlay(oCtx, overlayCanvas.width, overlayCanvas.height);
+      drawBwfCourtOverlay(oCtx, overlayCanvas.width, overlayCanvas.height);
       prevFrame = new Uint8ClampedArray(currFrame);
     }
     requestAnimationFrame(processVideoAI);
@@ -507,7 +663,7 @@
   }
 
   // Logika Skor Badminton BWF
-  function addPoint(team) {
+  function addPoint(team, callPrefix = '') {
     let dur = (Date.now() - rallyStartTime) / 1000;
     if (dur > 0.5) rallyHistory.push(dur);
     rallyStartTime = Date.now();
@@ -520,7 +676,7 @@
     else { scoreB++; server = 'B'; }
 
     updateUI();
-    speakScore();
+    speakScore(callPrefix);
     checkSetWinner();
   }
 
@@ -581,10 +737,11 @@
     document.getElementById('btnVoice').innerText = voiceEnabled ? '🔊 Suara Wasit: ON' : '🔇 Suara Wasit: OFF';
   }
 
-  function speakScore() {
+  function speakScore(prefix = '') {
     if (!voiceEnabled || !('speechSynthesis' in window)) return;
-    let teks = scoreA === scoreB ? `${scoreA} sama` : (server === 'A' ? `${scoreA}, ${scoreB}` : `${scoreB}, ${scoreA}`);
-    speakText(teks);
+    let scoreText = scoreA === scoreB ? `${scoreA} sama` : (server === 'A' ? `${scoreA}, ${scoreB}` : `${scoreB}, ${scoreA}`);
+    let fullText = prefix ? `${prefix} ${scoreText}` : scoreText;
+    speakText(fullText);
   }
 
   function speakText(text) {
@@ -611,7 +768,7 @@
     const pemenang = setA > setB ? nameA : (setB > setA ? nameB : (scoreA > scoreB ? nameA : nameB));
 
     const payload = {
-      pemainA: nameA,
+      pemainA: `${nameA} (${gameFormat.toUpperCase()})`,
       pemainB: nameB,
       skorAkhir: `${scoreA} - ${scoreB}`,
       setSkor: `${setA} - ${setB}`,
