@@ -377,7 +377,7 @@
   </div>
 </div>
 
-<canvas id="procCanvas" width="160" height="90" style="display:none;"></canvas>
+<canvas id="procCanvas" width="320" height="180" style="display:none;"></canvas>
 
 <script>
   // GANTI DENGAN URL WEB APP APPS SCRIPT ANDA (BERAKHIRAN /exec)
@@ -569,289 +569,235 @@
   let matchSeconds = 0, rallyStartTime = Date.now(), rallyHistory = [];
 
   let stream = null, prevFrame = null;
-  let heatGrid = new Float32Array(160 * 90);
+    const PROC_W = 320;
+  const PROC_H = 180;
+  let heatGrid = new Float32Array(PROC_W * PROC_H);
   let moveScoreA = 0, moveScoreB = 0;
+  let shuttleHistory = []; // Menyimpan jejak terbang shuttlecock
 
-  let corners = [
-    { x: 0.16, y: 0.22 },
-    { x: 0.84, y: 0.22 },
-    { x: 0.94, y: 0.86 },
-    { x: 0.06, y: 0.86 }
-  ];
-  let draggingCorner = -1;
-  let calibrationLocked = false;
-  let lastImpact = null;
-  let lastAutoScoreTime = 0;
+  // Fungsi pembantu untuk memicu keputusan IN / OUT saat kok jatuh
+  function triggerShuttleLanding(impactX, impactY, netMidX) {
+    const isIn = isPointInActiveCourt(impactX, impactY);
+    const fellOnSideA = (impactX < netMidX);
+    const areaLabel = fellOnSideA ? 'Area A' : 'Area B';
 
-  setInterval(() => {
-    if (!currentUser) return;
-    matchSeconds++;
-    let m = String(Math.floor(matchSeconds / 60)).padStart(2, '0');
-    let s = String(matchSeconds % 60).padStart(2, '0');
-    document.getElementById('matchTimer').innerText = `Durasi Match: ${m}:${s}`;
-  }, 1000);
-
-  setInterval(() => {
-    if (!currentUser) return;
-    document.getElementById('rallyTimer').innerText = `${((Date.now() - rallyStartTime) / 1000).toFixed(1)}s`;
-  }, 100);
-
-  function setGameFormat(format) {
-    gameFormat = format;
-    document.getElementById('btnModeSingles').classList.toggle('active', format === 'singles');
-    document.getElementById('btnModeDoubles').classList.toggle('active', format === 'doubles');
-    document.getElementById('labelFormat').innerText = format.toUpperCase();
-
-    if (format === 'doubles') {
-      if (document.getElementById('nameA').value === 'PEMAIN A') document.getElementById('nameA').value = 'PASANGAN A';
-      if (document.getElementById('nameB').value === 'PEMAIN B') document.getElementById('nameB').value = 'PASANGAN B';
+    let pointWinner = '';
+    if (fellOnSideA) {
+      pointWinner = isIn ? 'B' : 'A';
     } else {
-      if (document.getElementById('nameA').value === 'PASANGAN A') document.getElementById('nameA').value = 'PEMAIN A';
-      if (document.getElementById('nameB').value === 'PASANGAN B') document.getElementById('nameB').value = 'PEMAIN B';
+      pointWinner = isIn ? 'A' : 'B';
     }
 
-    if (!stream) drawBwfCourtOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
-  }
+    const winnerName = pointWinner === 'A'
+      ? document.getElementById('nameA').value
+      : document.getElementById('nameB').value;
+    const callText = isIn ? `IN (${areaLabel})` : `OUT (${areaLabel})`;
 
-  function toggleAutoScore() {
-    if (!calibrationLocked && !autoScoreEnabled) {
-      alert("Harap kunci garis lapangan terlebih dahulu (klik tombol 'Kunci Garis Lapangan') sebelum mengaktifkan Auto-Skor AI!");
-      return;
-    }
-    autoScoreEnabled = !autoScoreEnabled;
-    const btn = document.getElementById('btnAutoScore');
-    if (autoScoreEnabled) {
-      btn.classList.add('active');
-      btn.style.background = '#10b981';
-      btn.innerText = '🤖 Auto-Skor AI: ON';
+    lastImpact = { x: impactX, y: impactY, isIn: isIn, time: Date.now(), label: callText };
+
+    const banner = document.getElementById('judgeBanner');
+    const statusEl = document.getElementById('lastImpactStatus');
+
+    if (isIn) {
+      banner.className = 'judge-banner judge-in';
+      banner.innerText = `✅ MASUK (IN) di ${areaLabel} ➔ +1 ${winnerName}`;
+      statusEl.innerHTML = `<span style="color:#10b981;">IN (${areaLabel}) ➔ +1 ${winnerName}</span>`;
     } else {
-      btn.classList.remove('active');
-      btn.style.background = '#1e293b';
-      btn.innerText = '🤖 Auto-Skor AI: OFF';
+      banner.className = 'judge-banner judge-out';
+      banner.innerText = `❌ KELUAR (OUT) di ${areaLabel} ➔ +1 ${winnerName}`;
+      statusEl.innerHTML = `<span style="color:#ef4444;">OUT (${areaLabel}) ➔ +1 ${winnerName}</span>`;
+    }
+
+    if (autoScoreEnabled && (Date.now() - lastAutoScoreTime > 4000)) {
+      lastAutoScoreTime = Date.now();
+      addPoint(pointWinner, isIn ? 'Masuk!' : 'Keluar!');
     }
   }
 
-  function courtToScreen(u, v) {
-    const topX = corners[0].x + (corners[1].x - corners[0].x) * u;
-    const topY = corners[0].y + (corners[1].y - corners[0].y) * u;
-    const botX = corners[3].x + (corners[2].x - corners[3].x) * u;
-    const botY = corners[3].y + (corners[2].y - corners[3].y) * u;
-    return {
-      x: topX + (botX - topX) * v,
-      y: topY + (botY - topY) * v
-    };
-  }
-
-  function getActiveInPolygon() {
-    const marginSingleV = (gameFormat === 'singles') ? 0.0754 : 0.0;
-    return [
-      courtToScreen(0.0, marginSingleV),
-      courtToScreen(1.0, marginSingleV),
-      courtToScreen(1.0, 1.0 - marginSingleV),
-      courtToScreen(0.0, 1.0 - marginSingleV)
-    ];
-  }
-
-  function isPointInActiveCourt(nx, ny) {
-    const poly = getActiveInPolygon();
-    let inside = false;
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      let xi = poly[i].x, yi = poly[i].y;
-      let xj = poly[j].x, yj = poly[j].y;
-      let intersect = ((yi > ny) !== (yj > ny)) && (nx < (xj - xi) * (ny - yi) / (yj - yi + 0.00001) + xi);
-      if (intersect) inside = !inside;
-    }
-    return inside;
-  }
-
-  function isPointNearCourt(nx, ny) {
-    const outer = [
-      courtToScreen(-0.12, -0.15),
-      courtToScreen(1.12, -0.15),
-      courtToScreen(1.12, 1.15),
-      courtToScreen(-0.12, 1.15)
-    ];
-    let inside = false;
-    for (let i = 0, j = outer.length - 1; i < outer.length; j = i++) {
-      let xi = outer[i].x, yi = outer[i].y;
-      let xj = outer[j].x, yj = outer[j].y;
-      let intersect = ((yi > ny) !== (yj > ny)) && (nx < (xj - xi) * (ny - yi) / (yj - yi + 0.00001) + xi);
-      if (intersect) inside = !inside;
-    }
-    return inside;
-  }
-
-  const overlayCanvas = document.getElementById('overlayCanvas');
-
-  function getPointerNormPos(e) {
-    const rect = overlayCanvas.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    return {
-      x: Math.max(0.02, Math.min(0.98, (clientX - rect.left) / rect.width)),
-      y: Math.max(0.02, Math.min(0.98, (clientY - rect.top) / rect.height))
-    };
-  }
-
-  function onPointerDown(e) {
-    if (calibrationLocked) return;
-    const pos = getPointerNormPos(e);
-    let minDist = 0.08;
-    draggingCorner = -1;
-    corners.forEach((c, idx) => {
-      let d = Math.hypot(c.x - pos.x, c.y - pos.y);
-      if (d < minDist) { minDist = d; draggingCorner = idx; }
-    });
-  }
-
-  function onPointerMove(e) {
-    if (draggingCorner === -1 || calibrationLocked) return;
-    e.preventDefault();
-    const pos = getPointerNormPos(e);
-    corners[draggingCorner].x = pos.x;
-    corners[draggingCorner].y = pos.y;
-    if (!stream) drawBwfCourtOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
-  }
-
-  function onPointerUp() { draggingCorner = -1; }
-
-  overlayCanvas.addEventListener('mousedown', onPointerDown);
-  overlayCanvas.addEventListener('mousemove', onPointerMove);
-  window.addEventListener('mouseup', onPointerUp);
-  overlayCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
-  overlayCanvas.addEventListener('touchmove', onPointerMove, { passive: false });
-  window.addEventListener('touchend', onPointerUp);
-
-  function toggleCalibrationLock() {
-    calibrationLocked = !calibrationLocked;
-    const btn = document.getElementById('btnLockCalib');
-    const hint = document.getElementById('calibHint');
-    if (calibrationLocked) {
-      btn.innerText = '🔒 Garis Terkunci (Edit)';
-      btn.className = 'btn-success';
-      overlayCanvas.style.cursor = 'default';
-      hint.innerHTML = `✅ <b>Garis Lapangan (${gameFormat.toUpperCase()}) Terkunci!</b> Area hijau adalah batas sah IN. Aktifkan <b>Auto-Skor AI</b> di atas jika ingin skor bertambah otomatis.`;
-    } else {
-      btn.innerText = '🔓 Kunci Garis Lapangan';
-      btn.className = 'btn-warning';
-      overlayCanvas.style.cursor = 'crosshair';
-      if (autoScoreEnabled) toggleAutoScore();
-      hint.innerHTML = '💡 <b>Mode Edit Sudut:</b> Tarik 4 titik sudut ke sudut terluar lapangan.';
-    }
-    if (!stream) drawBwfCourtOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
-  }
-
-  function resetCorners() {
-    corners = [
-      { x: 0.16, y: 0.22 },
-      { x: 0.84, y: 0.22 },
-      { x: 0.94, y: 0.86 },
-      { x: 0.06, y: 0.86 }
-    ];
-    heatGrid.fill(0);
-    if (!stream) drawBwfCourtOverlay(overlayCanvas.getContext('2d'), overlayCanvas.width, overlayCanvas.height);
-  }
-
-  function drawBwfCourtOverlay(ctx, w, h) {
-    ctx.save();
-
-    function drawLine(u1, v1, u2, v2, color, width, dash = []) {
-      const p1 = courtToScreen(u1, v1);
-      const p2 = courtToScreen(u2, v2);
-      ctx.beginPath();
-      ctx.setLineDash(dash);
-      ctx.moveTo(p1.x * w, p1.y * h);
-      ctx.lineTo(p2.x * w, p2.y * h);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    const activePoly = getActiveInPolygon();
-    ctx.beginPath();
-    ctx.moveTo(activePoly[0].x * w, activePoly[0].y * h);
-    for (let i = 1; i < activePoly.length; i++) {
-      ctx.lineTo(activePoly[i].x * w, activePoly[i].y * h);
-    }
-    ctx.closePath();
-    ctx.fillStyle = calibrationLocked ? 'rgba(16, 185, 129, 0.12)' : 'rgba(59, 130, 246, 0.14)';
-    ctx.fill();
-
-    const outerColor = 'rgba(255, 255, 255, 0.85)';
-    drawLine(0, 0, 1, 0, outerColor, 2.5);
-    drawLine(0, 1, 1, 1, outerColor, 2.5);
-    drawLine(0, 0, 0, 1, outerColor, 2.5);
-    drawLine(1, 0, 1, 1, outerColor, 2.5);
-
-    const singleLineColor = (gameFormat === 'singles') ? '#10b981' : 'rgba(255, 255, 255, 0.55)';
-    const singleLineWidth = (gameFormat === 'singles') ? 2.5 : 1.5;
-    drawLine(0, 0.0754, 1, 0.0754, singleLineColor, singleLineWidth);
-    drawLine(0, 0.9246, 1, 0.9246, singleLineColor, singleLineWidth);
-
-    drawLine(0.0567, 0, 0.0567, 1, 'rgba(255, 255, 255, 0.55)', 1.5);
-    drawLine(0.9433, 0, 0.9433, 1, 'rgba(255, 255, 255, 0.55)', 1.5);
-
-    drawLine(0.3523, 0, 0.3523, 1, 'rgba(255, 255, 255, 0.75)', 1.8);
-    drawLine(0.6477, 0, 0.6477, 1, 'rgba(255, 255, 255, 0.75)', 1.8);
-
-    drawLine(0, 0.5, 0.3523, 0.5, 'rgba(255, 255, 255, 0.75)', 1.8);
-    drawLine(0.6477, 0.5, 1, 0.5, 'rgba(255, 255, 255, 0.75)', 1.8);
-
-    drawLine(0.5, 0, 0.5, 1, '#f59e0b', 3, [6, 5]);
-
-    if (!calibrationLocked) {
-      corners.forEach(c => {
-        ctx.beginPath();
-        ctx.arc(c.x * w, c.y * h, 11, 0, Math.PI * 2);
-        ctx.fillStyle = '#f59e0b';
-        ctx.fill();
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#ffffff';
-        ctx.stroke();
-      });
-    }
-
-    if (lastImpact && (Date.now() - lastImpact.time < 4500)) {
-      const ix = lastImpact.x * w;
-      const iy = lastImpact.y * h;
-      ctx.beginPath();
-      ctx.arc(ix, iy, 14, 0, Math.PI * 2);
-      ctx.fillStyle = lastImpact.isIn ? 'rgba(16, 185, 129, 0.9)' : 'rgba(239, 68, 68, 0.9)';
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#ffffff';
-      ctx.stroke();
-
-      ctx.font = 'bold 13px sans-serif';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(lastImpact.label, ix + 18, iy + 5);
-    }
-
-    ctx.restore();
-  }
-
-  async function startCamera(facingMode) {
-    if (stream) stream.getTracks().forEach(t => t.stop());
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: facingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false
-      });
-    } catch (e) {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-      } catch (err) {
-        alert("Gagal mengakses kamera. Pastikan izin kamera diaktifkan pada browser.");
-        return;
-      }
-    }
+  function processVideoAI() {
+    if (!stream) return;
     const video = document.getElementById('videoFeed');
-    video.srcObject = stream;
-    video.onloadedmetadata = () => {
-      video.play();
-      requestAnimationFrame(processVideoAI);
-    };
+    const procCanvas = document.getElementById('procCanvas');
+    const pCtx = procCanvas.getContext('2d', { willReadFrequently: true });
+    const oCtx = overlayCanvas.getContext('2d');
+
+    if (video.readyState === video.HAVE_ENOUGH_DATA) {
+      overlayCanvas.width = video.videoWidth || 640;
+      overlayCanvas.height = video.videoHeight || 360;
+
+      pCtx.drawImage(video, 0, 0, PROC_W, PROC_H);
+      const currFrame = pCtx.getImageData(0, 0, PROC_W, PROC_H).data;
+
+      oCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+      const scaleX = overlayCanvas.width / PROC_W;
+      const scaleY = overlayCanvas.height / PROC_H;
+
+      let activeLeft = 0, activeRight = 0;
+      const netMidX = (corners[0].x + corners[1].x + corners[2].x + corners[3].x) / 4;
+
+      // Array untuk menyimpan piksel putih terang yang sedang bergerak
+      const whiteMotionMask = new Uint8Array(PROC_W * PROC_H);
+
+      if (prevFrame) {
+        for (let y = 0; y < PROC_H; y++) {
+          for (let x = 0; x < PROC_W; x++) {
+            let idx = y * PROC_W + x;
+            let i = idx * 4;
+
+            let r = currFrame[i], g = currFrame[i + 1], b = currFrame[i + 2];
+            let diff = Math.abs(r - prevFrame[i]) +
+                       Math.abs(g - prevFrame[i + 1]) +
+                       Math.abs(b - prevFrame[i + 2]);
+
+            let nx = x / PROC_W, ny = y / PROC_H;
+
+            // 1. Statistik intensitas gerak pemain (untuk grafik bar)
+            if (diff > 85) {
+              heatGrid[idx] = Math.min(1.0, heatGrid[idx] + 0.12);
+              if (nx < netMidX) activeLeft++; else activeRight++;
+
+              // 2. Filter warna putih terang & saturasi rendah (ciri khas shuttlecock)
+              let maxC = Math.max(r, g, b);
+              let minC = Math.min(r, g, b);
+              let isWhite = (r > 180 && g > 180 && b > 180) && ((maxC - minC) < 48);
+
+              if (isWhite && diff > 95) {
+                whiteMotionMask[idx] = 1;
+              }
+            } else {
+              heatGrid[idx] = Math.max(0, heatGrid[idx] - 0.004);
+            }
+
+            // Gambar heatmap jika aktif
+            if (heatmapEnabled && heatGrid[idx] > 0.25) {
+              let alpha = heatGrid[idx] * 0.45;
+              oCtx.fillStyle = heatGrid[idx] > 0.7
+                ? `rgba(239, 68, 68, ${alpha})`
+                : `rgba(245, 158, 11, ${alpha})`;
+              oCtx.fillRect(x * scaleX, y * scaleY, scaleX, scaleY);
+            }
+          }
+        }
+
+        // 3. Pengelompokan piksel putih (Blob Detection) untuk membuang sepatu/baju besar
+        const visited = new Uint8Array(PROC_W * PROC_H);
+        let bestShuttle = null;
+        let bestScore = -1;
+
+        for (let y = 1; y < PROC_H - 1; y++) {
+          for (let x = 1; x < PROC_W - 1; x++) {
+            let startIdx = y * PROC_W + x;
+            if (whiteMotionMask[startIdx] === 1 && visited[startIdx] === 0) {
+              let queue = [startIdx];
+              visited[startIdx] = 1;
+              let sumX = 0, sumY = 0, count = 0;
+              let minX = x, maxX = x, minY = y, maxY = y;
+
+              while (queue.length > 0) {
+                let curr = queue.pop();
+                let cx = curr % PROC_W;
+                let cy = Math.floor(curr / PROC_W);
+                sumX += cx;
+                sumY += cy;
+                count++;
+
+                if (cx < minX) minX = cx;
+                if (cx > maxX) maxX = cx;
+                if (cy < minY) minY = cy;
+                if (cy > maxY) maxY = cy;
+
+                // Cek 4 tetangga piksel
+                const neighbors = [curr - 1, curr + 1, curr - PROC_W, curr + PROC_W];
+                for (let n of neighbors) {
+                  if (n >= 0 && n < PROC_W * PROC_H && whiteMotionMask[n] === 1 && visited[n] === 0) {
+                    visited[n] = 1;
+                    queue.push(n);
+                  }
+                }
+              }
+
+              // FILTER UKURAN: Shuttlecock berukuran kecil (2 - 26 piksel), sepatu/baju > 26 piksel diabaikan
+              let boxW = maxX - minX + 1;
+              let boxH = maxY - minY + 1;
+              if (count >= 2 && count <= 26 && boxW <= 12 && boxH <= 12) {
+                let centerX = (sumX / count) / PROC_W;
+                let centerY = (sumY / count) / PROC_H;
+
+                // Prioritaskan objek yang paling dekat dengan posisi kok sebelumnya (kontinuitas lintasan)
+                let proximityBonus = 0;
+                if (shuttleHistory.length > 0) {
+                  let lastPos = shuttleHistory[shuttleHistory.length - 1];
+                  let dist = Math.hypot(centerX - lastPos.x, centerY - lastPos.y);
+                  if (dist < 0.18) proximityBonus = (0.18 - dist) * 100;
+                }
+
+                let candidateScore = proximityBonus + (26 - count);
+                if (candidateScore > bestScore) {
+                  bestScore = candidateScore;
+                  bestShuttle = { x: centerX, y: centerY, size: count };
+                }
+              }
+            }
+          }
+        }
+
+        const now = Date.now();
+        // Hapus riwayat lintasan jika kok tidak terlihat lebih dari 0.45 detik
+        shuttleHistory = shuttleHistory.filter(p => now - p.time < 450);
+
+        if (bestShuttle) {
+          shuttleHistory.push({ x: bestShuttle.x, y: bestShuttle.y, time: now });
+
+          // Gambar indikator lingkaran cyan pada shuttlecock yang terlacak
+          oCtx.beginPath();
+          oCtx.arc(bestShuttle.x * overlayCanvas.width, bestShuttle.y * overlayCanvas.height, 8, 0, Math.PI * 2);
+          oCtx.strokeStyle = '#38bdf8';
+          oCtx.lineWidth = 2.5;
+          oCtx.stroke();
+
+          // 4. Deteksi Titik Jatuh (Perubahan arah turun ke berhenti/memantul)
+          if (shuttleHistory.length >= 4) {
+            const pPrev2 = shuttleHistory[shuttleHistory.length - 4];
+            const pPrev1 = shuttleHistory[shuttleHistory.length - 2];
+            const pCurr  = shuttleHistory[shuttleHistory.length - 1];
+
+            const dyDown = pPrev1.y - pPrev2.y; // Positif = sedang meluncur turun
+            const dyNow  = pCurr.y - pPrev1.y;  // <= 0 berarti melambat drastis atau memantul ke atas
+
+            // Jika sebelumnya turun cukup cepat (dyDown > 0.015) lalu berhenti/memantul di dekat lapangan
+            if (dyDown > 0.015 && dyNow <= 0.004 && isPointNearCourt(pPrev1.x, pPrev1.y)) {
+              triggerShuttleLanding(pPrev1.x, pPrev1.y, netMidX);
+              shuttleHistory = []; // Reset lintasan setelah jatuh
+            }
+          }
+        } else if (shuttleHistory.length >= 3) {
+          // 5. Jika kok sedang meluncur turun ke area lapangan lalu tiba-tiba diam/hilang (menyentuh lantai)
+          const pOld = shuttleHistory[shuttleHistory.length - 3];
+          const pLast = shuttleHistory[shuttleHistory.length - 1];
+          const dy = pLast.y - pOld.y;
+
+          if (dy > 0.02 && (now - pLast.time > 120) && isPointNearCourt(pLast.x, pLast.y)) {
+            triggerShuttleLanding(pLast.x, pLast.y, netMidX);
+            shuttleHistory = [];
+          }
+        }
+
+        // Update persentase gerakan tim
+        let pctA = Math.min(100, Math.round((activeLeft / 4000) * 100));
+        let pctB = Math.min(100, Math.round((activeRight / 4000) * 100));
+        moveScoreA = Math.round((moveScoreA * 0.9) + (pctA * 0.1));
+        moveScoreB = Math.round((moveScoreB * 0.9) + (pctB * 0.1));
+
+        document.getElementById('statMoveA').innerText = moveScoreA + '%';
+        document.getElementById('barMoveA').style.width = moveScoreA + '%';
+        document.getElementById('statMoveB').innerText = moveScoreB + '%';
+        document.getElementById('barMoveB').style.width = moveScoreB + '%';
+      }
+
+      drawBwfCourtOverlay(oCtx, overlayCanvas.width, overlayCanvas.height);
+      prevFrame = new Uint8ClampedArray(currFrame);
+    }
+    requestAnimationFrame(processVideoAI);
   }
 
   function processVideoAI() {
